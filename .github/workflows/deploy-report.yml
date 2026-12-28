@@ -1,0 +1,27 @@
+# Sends the final deployment result to the website's dashboard.
+name: Deployment status report
+on:
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+permissions: {}
+jobs:
+  report:
+    if: vars.DEPLOY_ENABLED == 'true' && vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post signed status
+        env:
+          SECRET: ${{ secrets.DEPLOY_REPORT_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          test -n "$SECRET" || { echo "DEPLOY_REPORT_SECRET not set; skipping"; exit 0; }
+          body=$(jq -cn --arg runId "$RUN_ID" --arg conclusion "$CONCLUSION" --arg branch "$BRANCH" --arg commitSha "$SHA" --arg runUrl "$URL" '$ARGS.named')
+          sig=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
+          curl --fail-with-body --retry 3 -sS "$SITE_URL/api/deployments/report" \
+            -H 'content-type: application/json' -H "x-signature-256: sha256=$sig" --data-binary "$body"

@@ -1,0 +1,48 @@
+# Set the repository variable DEPLOY_ENABLED=true once the server and secrets are ready.
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: production
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref_name == (vars.PRODUCTION_BRANCH || 'main')
+    uses: ./.github/workflows/validate.yml
+  build:
+    needs: validate
+    uses: ./.github/workflows/build.yml
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Upload, migrate, restart and health check
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          test -n "$SSH_HOST" && test -n "$SSH_USER" && test -n "$DEPLOY_PATH"
+          opts="-i $HOME/.ssh/deploy -o StrictHostKeyChecking=yes"
+          port="${SSH_PORT:-22}"
+          scp $opts -P "$port" release.tar.gz "$SSH_USER@$SSH_HOST:/tmp/release-$GITHUB_SHA.tar.gz"
+          tar -xzf release.tar.gz deploy/deploy.sh
+          ssh $opts -p "$port" "$SSH_USER@$SSH_HOST" \
+            "bash -s -- '$DEPLOY_PATH' '$GITHUB_SHA' '/tmp/release-$GITHUB_SHA.tar.gz'" < deploy/deploy.sh

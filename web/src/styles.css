@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-green-900: #0e3324;
+  --color-green-800: #14432f;
+  --color-green-700: #1d5a40;
+  --color-navy-950: #0a1521;
+  --color-navy-900: #0f1e2e;
+  --color-sand-50: #faf8f4;
+  --color-sand-100: #f2eee5;
+  --color-sand-200: #e3dccd;
+  --color-earth-600: #6f5b42;
+  --color-gold-500: #c29a45;
+  --color-gold-700: #86671f;
+  --font-sans: 'Source Sans 3 Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', ui-serif, Georgia, serif;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-white font-sans text-[17px] leading-relaxed text-navy-900 antialiased; }
+  h1, h2, h3 { @apply font-serif font-semibold text-balance; }
+  h1 { @apply text-4xl leading-tight md:text-5xl; }
+  h2 { @apply text-2xl leading-snug md:text-3xl; }
+  h3 { @apply text-xl; }
+  :focus-visible { outline: 3px solid var(--color-gold-500); outline-offset: 2px; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  .section { @apply py-14 md:py-20; }
+  .eyebrow { @apply text-sm font-semibold tracking-widest text-gold-700 uppercase; }
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border px-5 py-2 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55; }
+  .btn-primary { @apply border-green-800 bg-green-800 text-white hover:bg-green-700; }
+  .btn-gold { @apply border-gold-500 bg-gold-500 text-navy-950 hover:bg-[#d3ad5b]; }
+  .btn-outline { @apply border-current bg-transparent hover:bg-black/5; }
+  .btn-danger { @apply border-red-800 bg-white text-red-800 hover:bg-red-50; }
+  .btn-sm { @apply min-h-9 px-3 py-1 text-sm; }
+  .label { @apply mb-1 block text-sm font-semibold; }
+  .field { @apply min-h-11 w-full rounded-sm border border-slate-400 bg-white px-3 py-2 text-base text-navy-900; }
+  .field[aria-invalid='true'] { @apply border-red-700; }
+  .error { @apply mt-1 text-sm font-semibold text-red-700; }
+  .link { @apply font-semibold text-green-800 underline underline-offset-4 hover:text-green-700; }
+  .panel { @apply rounded-sm border border-slate-200 bg-white p-5; }
+  .table { @apply w-full border-collapse text-left text-sm; }
+  .table th { @apply border-b border-slate-300 px-3 py-2 font-semibold whitespace-nowrap; }
+  .table td { @apply border-b border-slate-200 px-3 py-2 align-top; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Slow drift on the homepage photograph. Disabled by the reduced-motion rule above. */
+.hero-drift { animation: hero-drift 24s ease-out both; }
+@keyframes hero-drift { from { transform: scale(1.06); } to { transform: scale(1); } }

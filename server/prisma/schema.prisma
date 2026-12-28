@@ -1,0 +1,475 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Locale {
+  en
+  pt
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  SCHEDULED
+  ARCHIVED
+}
+
+enum PageType {
+  HOME
+  ABOUT
+  SERVICES
+  DIVISION
+  PRODUCTS
+  LOGISTICS
+  PORT
+  CONTACT
+  INSIGHTS
+  LEGAL
+  SITEMAP
+  SEARCH
+  CUSTOM
+}
+
+enum Availability {
+  ON_REQUEST
+  AVAILABLE
+  SEASONAL
+  UNAVAILABLE
+}
+
+enum EnquiryStatus {
+  NEW
+  UNDER_REVIEW
+  CONTACTED
+  QUOTED
+  IN_NEGOTIATION
+  COMPLETED
+  CLOSED
+}
+
+enum DeploymentStatus {
+  PENDING
+  IN_PROGRESS
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id             String          @id @default(cuid())
+  email          String          @unique @db.VarChar(200)
+  name           String
+  passwordHash   String
+  roleId         String
+  role           Role            @relation(fields: [roleId], references: [id])
+  isActive       Boolean         @default(true)
+  totpSecretEnc  String?
+  totpEnabled    Boolean         @default(false)
+  failedLogins   Int             @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  deletedAt      DateTime?
+  sessions       Session[]
+  passwordResets PasswordReset[]
+  assigned       Enquiry[]
+  notes          EnquiryNote[]
+  auditLogs      AuditLog[]
+  deployments    Deployment[]
+
+  @@index([roleId])
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  name        String
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id    String           @id @default(cuid())
+  key   String           @unique
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  csrfToken String
+  ip        String?
+  userAgent String? @db.VarChar(300)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordReset {
+  tokenHash String    @id
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Media {
+  id           String    @id @default(cuid())
+  baseName     String    @unique
+  originalName String @db.VarChar(200)
+  width        Int
+  height       Int
+  size         Int
+  widths       Json
+  altEn        String    @default("") @db.VarChar(250)
+  altPt        String    @default("") @db.VarChar(250)
+  credit       String    @default("") @db.VarChar(500)
+  license      String    @default("")
+  sourceUrl    String    @default("") @db.VarChar(500)
+  createdAt    DateTime  @default(now())
+  deletedAt    DateTime?
+}
+
+model Page {
+  id           String            @id @default(cuid())
+  key          String            @unique
+  type         PageType
+  status       ContentStatus     @default(DRAFT)
+  publishAt    DateTime?
+  imageId      String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  deletedAt    DateTime?
+  translations PageTranslation[]
+  division     BusinessDivision?
+  menuItems    MenuItem[]
+
+  @@index([status, type])
+}
+
+model PageTranslation {
+  id        String   @id @default(cuid())
+  pageId    String
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  locale    Locale
+  path      String @db.VarChar(200)
+  title     String
+  navLabel  String
+  intro     String @db.Text
+  blocks    Json
+  updatedAt DateTime @updatedAt
+
+  @@unique([pageId, locale])
+  @@unique([locale, path])
+}
+
+model BusinessDivision {
+  id        String    @id @default(cuid())
+  pageId    String    @unique
+  page      Page      @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  sortOrder Int       @default(0)
+  isVisible Boolean   @default(true)
+  services  Service[]
+}
+
+model Service {
+  id           String               @id @default(cuid())
+  divisionId   String
+  division     BusinessDivision     @relation(fields: [divisionId], references: [id], onDelete: Cascade)
+  sortOrder    Int                  @default(0)
+  isVisible    Boolean              @default(true)
+  translations ServiceTranslation[]
+
+  @@index([divisionId, sortOrder])
+}
+
+model ServiceTranslation {
+  serviceId   String
+  service     Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  locale      Locale
+  name        String
+  description String @db.Text
+
+  @@id([serviceId, locale])
+}
+
+model ProductCategory {
+  id           String                       @id @default(cuid())
+  sortOrder    Int                          @default(0)
+  isVisible    Boolean                      @default(true)
+  createdAt    DateTime                     @default(now())
+  translations ProductCategoryTranslation[]
+  products     Product[]
+}
+
+model ProductCategoryTranslation {
+  categoryId  String
+  category    ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  locale      Locale
+  name        String
+  slug        String
+  description String @db.Text
+
+  @@id([categoryId, locale])
+  @@unique([locale, slug])
+}
+
+model Product {
+  id           String               @id @default(cuid())
+  categoryId   String
+  category     ProductCategory      @relation(fields: [categoryId], references: [id])
+  status       ContentStatus        @default(DRAFT)
+  publishAt    DateTime?
+  availability Availability         @default(ON_REQUEST)
+  imageIds     Json
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  deletedAt    DateTime?
+  translations ProductTranslation[]
+
+  @@index([status, categoryId])
+}
+
+model ProductTranslation {
+  productId      String
+  product        Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  locale         Locale
+  name           String
+  slug           String
+  description    String @db.Text
+  specifications Json
+  origin         String  @default("")
+  packaging      String  @default("") @db.VarChar(300)
+  minimumOrder   String  @default("")
+
+  @@id([productId, locale])
+  @@unique([locale, slug])
+}
+
+model BlogCategory {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  nameEn   String
+  namePt   String
+  articles Article[]
+}
+
+model BlogTag {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  articles Article[]
+}
+
+model Article {
+  id              String               @id @default(cuid())
+  status          ContentStatus        @default(DRAFT)
+  publishAt       DateTime?
+  publishedAt     DateTime?
+  authorName      String
+  featuredImageId String?
+  factChecked     Boolean              @default(false)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  deletedAt       DateTime?
+  categories      BlogCategory[]
+  tags            BlogTag[]
+  translations    ArticleTranslation[]
+
+  @@index([status, publishedAt])
+}
+
+model ArticleTranslation {
+  articleId String
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  locale    Locale
+  slug      String
+  title     String
+  excerpt   String  @default("") @db.VarChar(400)
+  body      String @db.LongText
+
+  @@id([articleId, locale])
+  @@unique([locale, slug])
+}
+
+model Menu {
+  id    String     @id @default(cuid())
+  key   String     @unique
+  name  String
+  items MenuItem[]
+}
+
+model MenuItem {
+  id        String  @id @default(cuid())
+  menuId    String
+  menu      Menu    @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  pageId    String?
+  page      Page?   @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  url       String  @default("") @db.VarChar(500)
+  labelEn   String  @default("")
+  labelPt   String  @default("")
+  sortOrder Int     @default(0)
+  isVisible Boolean @default(true)
+
+  @@index([menuId, sortOrder])
+}
+
+model TranslationOverride {
+  locale Locale
+  key    String
+  value  String @db.VarChar(600)
+
+  @@id([locale, key])
+}
+
+model Enquiry {
+  id           String        @id @default(cuid())
+  reference    String        @unique
+  name         String
+  company      String        @default("")
+  email        String @db.VarChar(200)
+  phone        String        @default("")
+  country      String        @default("")
+  type         String
+  subject      String        @default("") @db.VarChar(200)
+  message      String @db.Text
+  locale       Locale        @default(en)
+  sourcePath   String        @default("") @db.VarChar(300)
+  status       EnquiryStatus @default(NEW)
+  assignedToId String?
+  assignedTo   User?         @relation(fields: [assignedToId], references: [id])
+  notifiedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
+  notes        EnquiryNote[]
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+model EnquiryNote {
+  id        String   @id @default(cuid())
+  enquiryId String
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  body      String @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([enquiryId])
+}
+
+/// Public and non-secret website settings, one JSON document per group.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model NotificationSetting {
+  id             String   @id @default("default")
+  smtpHost       String   @default("") @db.VarChar(200)
+  smtpPort       Int      @default(587)
+  smtpSecure     Boolean  @default(false)
+  smtpUser       String   @default("") @db.VarChar(200)
+  smtpPassEnc    String? @db.VarChar(600)
+  fromAddress    String   @default("") @db.VarChar(200)
+  recipients     Json
+  notifyOnEnquiry Boolean @default(true)
+  updatedAt      DateTime @updatedAt
+}
+
+model GitHubIntegration {
+  id           String   @id @default("default")
+  owner        String
+  repo         String
+  branch       String   @default("main")
+  workflowFile String   @default("deploy.yml")
+  tokenEnc     String? @db.VarChar(600)
+  updatedAt    DateTime @updatedAt
+}
+
+model Deployment {
+  id            String           @id @default(cuid())
+  status        DeploymentStatus @default(PENDING)
+  branch        String
+  commitSha     String           @default("")
+  commitMessage String           @default("") @db.VarChar(200)
+  runId         String?          @unique
+  runUrl        String           @default("") @db.VarChar(300)
+  errorSummary  String           @default("") @db.VarChar(300)
+  triggeredById String?
+  triggeredBy   User?            @relation(fields: [triggeredById], references: [id])
+  createdAt     DateTime         @default(now())
+  finishedAt    DateTime?
+
+  @@index([createdAt])
+}
+
+model SeoMetadata {
+  id                String   @id @default(cuid())
+  entityType        String
+  entityId          String
+  locale            Locale
+  title             String   @default("")
+  description       String   @default("") @db.VarChar(320)
+  canonicalUrl      String   @default("") @db.VarChar(500)
+  focusKeyword      String   @default("")
+  secondaryKeywords String   @default("") @db.VarChar(400)
+  ogTitle           String   @default("")
+  ogDescription     String   @default("") @db.VarChar(320)
+  ogImageId         String?
+  noindex           Boolean  @default(false)
+  nofollow          Boolean  @default(false)
+  includeInSitemap  Boolean  @default(true)
+  structuredData    Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+
+  @@unique([entityType, entityId, locale])
+}
+
+model Redirect {
+  id         String   @id @default(cuid())
+  fromPath   String   @unique @db.VarChar(500)
+  toPath     String @db.VarChar(500)
+  statusCode Int      @default(301)
+  hits       Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String   @default("")
+  entityId  String   @default("")
+  detail    String   @default("") @db.VarChar(500)
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
