@@ -21,7 +21,7 @@
 7. After the first deployment:
    ```bash
    cd /var/www/eg-agri/current
-   npm run db:seed && npm run admin:create && npm run images:import
+   npm run db:seed && npm run admin:create
    pm2 startup   # run the command it prints, then: pm2 save
    ```
 

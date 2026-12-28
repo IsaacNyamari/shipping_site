@@ -45,7 +45,7 @@ const publishing: Field[] = [
 const bothLocales = (empty: FieldValues) => [{ ...empty, locale: 'en' }, { ...empty, locale: 'pt' }];
 
 const blockFields: Field[] = [
-  { type: 'select', name: 'type', label: 'Section type', options: [['hero', 'Hero (top banner)'], ['prose', 'Text'], ['split', 'Feature with image'], ['list', 'List'], ['cards', 'Columns'], ['divisions', 'Business divisions index'], ['cta', 'Call to action'], ['enquiry', 'Enquiry form']] },
+  { type: 'select', name: 'type', label: 'Section type', options: [['hero', 'Hero (top banner)'], ['prose', 'Text'], ['split', 'Feature with image'], ['list', 'List'], ['cards', 'Columns'], ['divisions', 'Business divisions index'], ['cta', 'Call to action'], ['enquiry', 'Enquiry form'], ['gallery', 'Image gallery'], ['banner', 'Photograph banner']] },
   { type: 'checkbox', name: 'visible', label: 'Show this section' },
   { type: 'text', name: 'heading', label: 'Heading', wide: true },
   { type: 'textarea', name: 'body', label: 'Text', hint: 'Blank line between paragraphs. "- " for bullets, **bold**, [link text](/en/contact).' },
@@ -53,10 +53,11 @@ const blockFields: Field[] = [
   { type: 'text', name: 'href', label: 'Button or link address' },
   { type: 'text', name: 'label2', label: 'Second button label (hero)' },
   { type: 'text', name: 'href2', label: 'Second button address (hero)' },
-  { type: 'media', name: 'imageId', label: 'Section image' },
+  { type: 'media', name: 'imageId', label: 'Section image', hint: 'Feature, call to action and photograph banner sections.' },
+  { type: 'mediaList', name: 'imageIds', label: 'Gallery images' },
   { type: 'list', name: 'items', label: 'Items (lists and columns)', itemLabel: 'Item', empty: { title: '', text: '', href: '' }, fields: [{ type: 'text', name: 'title', label: 'Title' }, { type: 'text', name: 'href', label: 'Link (optional)' }, { type: 'textarea', name: 'text', label: 'Text' }] },
 ];
-const emptyBlock = { type: 'prose', heading: '', body: '', label: '', href: '', label2: '', href2: '', imageId: '', visible: true, items: [] };
+const emptyBlock = { type: 'prose', heading: '', body: '', label: '', href: '', label2: '', href2: '', imageId: '', imageIds: [], visible: true, items: [] };
 
 const pageTranslation = { path: '', title: '', navLabel: '', intro: '', blocks: [] };
 const productTranslation = { name: '', slug: '', description: '', specifications: [], origin: '', packaging: '', minimumOrder: '' };

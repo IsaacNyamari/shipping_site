@@ -147,6 +147,10 @@ model Media {
   credit       String    @default("") @db.VarChar(500)
   license      String    @default("")
   sourceUrl    String    @default("") @db.VarChar(500)
+  captionEn    String    @default("") @db.VarChar(300)
+  captionPt    String    @default("") @db.VarChar(300)
+  category     String    @default("") @db.VarChar(60)
+  avif         Boolean   @default(false)
   createdAt    DateTime  @default(now())
   deletedAt    DateTime?
 }

@@ -66,7 +66,7 @@ export const userSchema = z.object({
 
 const blockItem = z.object({ title: optional(160), text: optional(1200), href: safeUrl.default('') });
 export const blockSchema = z.object({
-  type: z.enum(['hero', 'prose', 'list', 'cards', 'split', 'divisions', 'cta', 'enquiry']),
+  type: z.enum(['hero', 'prose', 'list', 'cards', 'split', 'divisions', 'cta', 'enquiry', 'gallery', 'banner']),
   heading: optional(200),
   body: optional(20000),
   label: optional(80),
@@ -74,6 +74,7 @@ export const blockSchema = z.object({
   label2: optional(80),
   href2: safeUrl.default(''),
   imageId: z.string().max(60).default(''),
+  imageIds: z.array(z.string().max(60)).max(24).default([]),
   visible: z.boolean().default(true),
   items: z.array(blockItem).max(24).default([]),
 });
@@ -190,6 +191,9 @@ export const mediaMetaSchema = z.object({
   credit: optional(250),
   license: optional(120),
   sourceUrl: safeUrl.default(''),
+  captionEn: optional(300),
+  captionPt: optional(300),
+  category: optional(60),
 });
 
 export const enquiryUpdateSchema = z.object({

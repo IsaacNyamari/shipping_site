@@ -5,7 +5,7 @@ import { Blocks } from './Blocks';
 import { ContactList, LocationMap } from './Contact';
 import { formatDate, useSite } from './context';
 import { EnquiryForm } from './EnquiryForm';
-import { Anchor, ChartLines, Picture, RichText } from './ui';
+import { Anchor, ChartLines, Credit, Photo, Picture, RichText } from './ui';
 
 type Of<K extends PageData['kind']> = Extract<PageData, { kind: K }>;
 
@@ -30,52 +30,85 @@ function Breadcrumbs({ page }: { page: PageData }) {
   );
 }
 
+/** Page title over its own photograph; a drawn panel where none has been chosen. */
 function PageHeader({ page }: { page: PageData }) {
+  const image = page.image;
   return (
-    <div className="relative overflow-hidden bg-navy-900 text-white">
-      <ChartLines />
-      <div className="wrap relative grid items-center gap-8 py-12 md:py-16 lg:grid-cols-[1.3fr_1fr]">
-        <div className={page.image ? '' : 'lg:col-span-2'}>
-          <Breadcrumbs page={page} />
-          <h1 className="max-w-3xl">{page.title}</h1>
-          {page.intro && <p className="mt-4 max-w-2xl text-lg text-sand-100">{page.intro}</p>}
-        </div>
-        {page.image && (
-          <div className="aspect-[4/3]">
-            <Picture image={page.image} priority sizes="(min-width: 1024px) 40vw, 100vw" />
-          </div>
-        )}
+    <div className={`relative isolate flex overflow-hidden bg-navy-900 text-white ${image ? 'min-h-[24rem] items-end md:min-h-[30rem]' : ''}`}>
+      {image ? (
+        <>
+          <div className="hero-drift absolute inset-0 -z-10"><Photo image={image} priority /></div>
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-950/90 via-navy-950/50 to-navy-950/10" />
+        </>
+      ) : (
+        <ChartLines />
+      )}
+      <div className="wrap relative py-10 md:py-14">
+        <Breadcrumbs page={page} />
+        <h1 className="rise max-w-3xl">{page.title}</h1>
+        {page.intro && <p className="rise rise-2 mt-4 max-w-2xl text-lg text-sand-100">{page.intro}</p>}
+        {image && <p className="mt-4 text-sand-200"><Credit image={image} /></p>}
       </div>
     </div>
   );
 }
 
 function Hero({ page }: { page: PageData }) {
+  const { t } = useSite();
   const block = page.blocks.find((b) => b.type === 'hero');
   const image = block?.image ?? page.image;
   return (
-    <div className="relative isolate flex min-h-[32rem] items-center overflow-hidden bg-navy-900 text-white">
+    <div className="relative isolate flex min-h-[34rem] items-end overflow-hidden bg-navy-900 text-white md:min-h-[min(46rem,88vh)]">
       {image ? (
         <>
-          <img src={image.src} srcSet={image.srcSet} sizes="100vw" alt={image.alt} width={image.width} height={image.height} fetchPriority="high" className="hero-drift absolute inset-0 -z-10 h-full w-full object-cover" />
-          <div className="absolute inset-0 -z-10 bg-navy-950/70" />
+          <div className="hero-drift absolute inset-0 -z-10"><Photo image={image} priority /></div>
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950/92 via-navy-950/65 to-navy-950/15" />
+          <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-navy-950/80 to-transparent" />
         </>
       ) : (
         <ChartLines />
       )}
-      <div className="wrap relative py-20">
-        <p className="eyebrow text-gold-500">Beira · Moçambique</p>
-        <h1 className="mt-3 max-w-3xl text-4xl md:text-6xl">{block?.heading || page.title}</h1>
-        <p className="mt-5 max-w-2xl text-lg text-sand-100 md:text-xl">{block?.body || page.intro}</p>
+      <div className="wrap relative py-14 md:py-24">
+        <p className="eyebrow rise text-gold-500">{t('home.heroEyebrow')}</p>
+        <h1 className="rise mt-4 max-w-3xl text-4xl md:text-6xl">{block?.heading || page.title}</h1>
+        <p className="rise rise-2 mt-6 max-w-2xl text-lg text-sand-100 md:text-xl">{block?.body || page.intro}</p>
         {block && (
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="rise rise-3 mt-9 flex flex-wrap gap-3">
             {block.href && <Anchor href={block.href} className="btn btn-gold">{block.label}</Anchor>}
             {block.href2 && <Anchor href={block.href2} className="btn btn-outline">{block.label2}</Anchor>}
           </div>
         )}
-        {image?.credit && <p className="mt-6 text-xs opacity-70">{image.credit} {image.license && `(${image.license})`}</p>}
+        {image && <p className="mt-5 text-sand-200"><Credit image={image} /></p>}
       </div>
     </div>
+  );
+}
+
+function RelatedDivisions({ current }: { current: string }) {
+  const { site, t } = useSite();
+  const at = site.divisions.findIndex((d) => d.href === current);
+  if (at < 0) return null;
+  const related = [1, 2, 3].map((n) => site.divisions[(at + n) % site.divisions.length]!).filter((d) => d.href !== current);
+  return (
+    <section className="section bg-sand-50">
+      <div className="wrap">
+        <h2 className="rule mb-8">{t('division.related')}</h2>
+        <ul className="grid gap-6 md:grid-cols-3">
+          {related.map((d) => (
+            <li key={d.href}>
+              <Link to={d.href} className="group block">
+                {d.image && (
+                  <div className="mb-3 aspect-[16/10] overflow-hidden bg-sand-200">
+                    <Photo image={d.image} sizes="(min-width: 768px) 33vw, 100vw" className="transition-transform duration-700 group-hover:scale-105" />
+                  </div>
+                )}
+                <h3 className="group-hover:text-green-700">{d.title}</h3>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 
@@ -117,7 +150,7 @@ function StandardPage({ page }: { page: Of<'page'> }) {
     <>
       {type === 'HOME' ? <Hero page={page} /> : <PageHeader page={page} />}
       {page.services.length > 0 && (
-        <section className="bg-sand-100 py-12">
+        <section className="border-b border-sand-200 bg-sand-100 py-12 md:py-16">
           <ul className="wrap grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {page.services.map((s) => (
               <li key={s.name} className="border-t-2 border-gold-500 pt-4">
@@ -144,6 +177,7 @@ function StandardPage({ page }: { page: Of<'page'> }) {
         </section>
       )}
       {type === 'CONTACT' && <LocationMap />}
+      {type === 'DIVISION' && <RelatedDivisions current={page.alternates[page.locale] ?? ''} />}
     </>
   );
 }

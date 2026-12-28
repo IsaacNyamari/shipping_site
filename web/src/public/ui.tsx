@@ -46,18 +46,18 @@ export function Reveal({ children, className }: { children: ReactNode; className
   );
 }
 
-export function Picture({
-  image, className = '', priority = false, sizes = '100vw', credit = true,
+/** Responsive photograph that fills its box, with AVIF offered before WebP. */
+export function Photo({
+  image, className = '', priority = false, sizes = '100vw',
 }: {
   image: ImageData;
   className?: string;
   priority?: boolean;
   sizes?: string;
-  credit?: boolean;
 }) {
-  const { t } = useSite();
   return (
-    <figure className="m-0">
+    <picture className="contents">
+      {image.avifSrcSet && <source type="image/avif" srcSet={image.avifSrcSet} sizes={sizes} />}
       <img
         src={image.src}
         srcSet={image.srcSet}
@@ -70,17 +70,38 @@ export function Picture({
         decoding="async"
         className={`h-full w-full object-cover ${className}`}
       />
-      {credit && image.credit && (
-        <figcaption className="mt-1 text-xs opacity-70">
-          {t('common.photoCredit')}:{' '}
-          {image.sourceUrl ? (
-            <a href={image.sourceUrl} className="underline" target="_blank" rel="noopener noreferrer">
-              {image.credit}
-            </a>
-          ) : (
-            image.credit
-          )}
-          {image.license && ` (${image.license})`}
+    </picture>
+  );
+}
+
+/** Attribution is shown where the licence asks for it; the Unsplash licence does not. */
+export function Credit({ image, className = '' }: { image: ImageData; className?: string }) {
+  const { t } = useSite();
+  if (!image.credit || image.license.startsWith('Unsplash')) return null;
+  const text = `${t('common.photoCredit')}: ${image.credit}${image.license ? ` (${image.license})` : ''}`;
+  return image.sourceUrl ? (
+    <a href={image.sourceUrl} className={`text-xs underline ${className}`} target="_blank" rel="noopener noreferrer">{text}</a>
+  ) : (
+    <span className={`text-xs ${className}`}>{text}</span>
+  );
+}
+
+export function Picture({
+  image, className = '', priority = false, sizes = '100vw', credit = true,
+}: {
+  image: ImageData;
+  className?: string;
+  priority?: boolean;
+  sizes?: string;
+  credit?: boolean;
+}) {
+  return (
+    <figure className="m-0 h-full">
+      <Photo image={image} priority={priority} sizes={sizes} className={className} />
+      {credit && (image.caption || (image.credit && !image.license.startsWith('Unsplash'))) && (
+        <figcaption className="mt-2 flex flex-wrap gap-x-3 text-sm text-earth-600">
+          {image.caption && <span>{image.caption}</span>}
+          <Credit image={image} />
         </figcaption>
       )}
     </figure>

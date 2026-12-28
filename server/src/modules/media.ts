@@ -5,7 +5,7 @@ import { audit } from '../lib/audit';
 import { clearCache } from '../lib/cache';
 import { HttpError } from '../lib/errors';
 import { list } from '../lib/json';
-import { removeImageFiles, storeImage } from '../lib/media';
+import { removeImageFiles, replaceImage, storeImage } from '../lib/media';
 import { prisma } from '../lib/prisma';
 import { can, canAny } from '../middleware/auth';
 
@@ -30,6 +30,15 @@ mediaRouter.put('/media/:id', can('media.manage'), async (req, res) => {
   const media = await prisma.media.update({ where: { id: String(req.params.id) }, data: mediaMetaSchema.parse(req.body) });
   clearCache();
   await audit(req, 'media.update', 'media', media.id);
+  res.json(media);
+});
+
+mediaRouter.post('/media/:id/file', can('media.manage'), upload.single('file'), async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'Choose an image to upload');
+  const current = await prisma.media.findFirstOrThrow({ where: { id: String(req.params.id), deletedAt: null } });
+  const media = await replaceImage(current, req.file.buffer, req.file.originalname);
+  clearCache();
+  await audit(req, 'media.replace', 'media', media.id, media.originalName);
   res.json(media);
 });
 

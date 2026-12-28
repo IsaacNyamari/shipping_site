@@ -2,6 +2,7 @@ import { PERMISSIONS, ROLES } from '@eg/shared';
 import { prisma } from '../lib/prisma';
 import { divisionPages } from './divisions';
 import type { SeedPage } from './helpers';
+import { applyImagery } from './imagery';
 import { legalPages } from './legal';
 import { pages } from './pages';
 
@@ -120,6 +121,7 @@ async function main() {
       data: { key, name, items: { create: keys.map((k, sortOrder) => ({ pageId: created.get(k)!, sortOrder })) } },
     });
   }
+  await applyImagery();
   console.log('Seed complete.');
 }
 

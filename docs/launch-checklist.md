@@ -7,7 +7,9 @@
       oil/petroleum. The supplied licence categories are wholesale trade; **hide or reword any division the
       company cannot lawfully perform**
 - [ ] Decide whether to publish NUIT and licence details
-- [ ] Logo uploaded; genuine Beira and company photographs added with credit and alt text
+- [ ] Logo uploaded; genuine company photographs added, replacing stock images where possible
+- [ ] A higher-resolution, current photograph of the Port of Beira obtained (the bundled one is 700×400, March 2019)
+- [ ] Stock and Wikimedia photographs reviewed against web/public/images/image-manifest.json
 - [ ] English and Portuguese text reviewed by the company (Portuguese by a native Mozambican business speaker)
 - [ ] Privacy Policy, Terms and Cookie Policy reviewed by a lawyer
 

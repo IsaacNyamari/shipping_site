@@ -28,7 +28,10 @@
 
 @layer components {
   .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
-  .section { @apply py-14 md:py-20; }
+  .section { @apply py-16 md:py-24; }
+  .text-section + .text-section { @apply pt-0; }
+  .section-head { @apply flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-10; }
+  .rule { @apply before:mb-4 before:block before:h-0.5 before:w-10 before:bg-gold-500; }
   .eyebrow { @apply text-sm font-semibold tracking-widest text-gold-700 uppercase; }
   .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border px-5 py-2 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55; }
   .btn-primary { @apply border-green-800 bg-green-800 text-white hover:bg-green-700; }
@@ -51,6 +54,12 @@
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Entrance for headings over photographs. Text stays in the server HTML. */
+.rise { animation: rise 0.7s ease-out both; }
+.rise-2 { animation-delay: 0.12s; }
+.rise-3 { animation-delay: 0.24s; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* Slow drift on the homepage photograph. Disabled by the reduced-motion rule above. */
 .hero-drift { animation: hero-drift 24s ease-out both; }

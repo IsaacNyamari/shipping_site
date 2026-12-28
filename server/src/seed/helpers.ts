@@ -1,7 +1,7 @@
 import type { Block, PageType } from '@eg/shared';
 
 const blank: Block = {
-  type: 'prose', heading: '', body: '', label: '', href: '', label2: '', href2: '', imageId: '', visible: true, items: [],
+  type: 'prose', heading: '', body: '', label: '', href: '', label2: '', href2: '', imageId: '', imageIds: [], visible: true, items: [],
 };
 const block = (patch: Partial<Block>): Block => ({ ...blank, ...patch });
 
@@ -17,6 +17,9 @@ export const cta = (heading: string, body: string, label: string, href: string) 
 export const hero = (heading: string, body: string, label: string, href: string, label2: string, href2: string) =>
   block({ type: 'hero', heading, body, label, href, label2, href2 });
 export const divisions = (heading: string, body: string) => block({ type: 'divisions', heading, body });
+export const banner = (heading: string, body: string, label: string, href: string, imageId: string) =>
+  block({ type: 'banner', heading, body, label, href, imageId });
+export const gallery = (heading: string, imageIds: string[], body = '') => block({ type: 'gallery', heading, body, imageIds });
 export const enquiry = (heading: string, body: string) => block({ type: 'enquiry', heading, body });
 
 export interface SeedText {

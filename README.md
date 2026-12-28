@@ -16,7 +16,7 @@ npm run db:migrate
 npm run build
 npm run db:seed                  # pages, divisions, categories, roles, menus
 npm run admin:create             # first Super Administrator
-npm run images:import            # optional: freely licensed photographs
+npm run images:import            # adds the bundled photographs (db:seed also does this)
 npm run dev
 ```
 

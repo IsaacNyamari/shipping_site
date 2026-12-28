@@ -125,39 +125,74 @@ export function Menus() {
   );
 }
 
+const MEDIA_FIELDS = {
+  altEn: 'Alt (English)', altPt: 'Alt (Portuguese)', captionEn: 'Caption (English)', captionPt: 'Caption (Portuguese)',
+  category: 'Category', credit: 'Credit', license: 'Licence', sourceUrl: 'Source URL',
+} as const;
+
 export function MediaLibrary({ can }: { can: (p: string) => boolean }) {
   const query = useGet<MediaItem[]>('/admin/media');
   const update = useAction(({ id, body }: { id: string; body: unknown }) => api(`/admin/media/${id}`, { method: 'PUT', body }), 'Image details saved');
+  const replace = useAction(({ id, body }: { id: string; body: FormData }) => api(`/admin/media/${id}/file`, { method: 'POST', body }), 'Image replaced');
   const remove = useAction((id: string) => api(`/admin/media/${id}`, { method: 'DELETE' }), 'Image deleted');
+  const [category, setCategory] = useState('');
   return (
     <>
       <Heading title="Media library" />
       {can('media.manage') && <UploadForm />}
       <div className="mt-6">
         <Load query={query}>
-          {(items) =>
-            items.length === 0 ? <Empty>No images yet.</Empty> : (
-              <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {items.map((m) => (
-                  <li key={m.id} className="panel">
-                    <img src={thumb(m)} alt={m.altEn} loading="lazy" className="h-40 w-full object-cover" />
-                    <p className="mt-2 truncate text-xs">{m.originalName} · {m.width}×{m.height}</p>
-                    <form className="mt-2 space-y-2" onSubmit={(e) => { e.preventDefault(); update.mutate({ id: m.id, body: Object.fromEntries(new FormData(e.currentTarget)) }); }}>
-                      {(['altEn', 'altPt', 'credit', 'license', 'sourceUrl'] as const).map((k) => (
-                        <label key={k} className="block"><span className="label">{{ altEn: 'Alt (English)', altPt: 'Alt (Portuguese)', credit: 'Credit', license: 'Licence', sourceUrl: 'Source URL' }[k]}</span><input className="field" name={k} defaultValue={m[k]} /></label>
-                      ))}
-                      {can('media.manage') && (
-                        <div className="flex gap-2">
-                          <button className="btn btn-primary btn-sm">Save</button>
-                          <button type="button" className="btn btn-danger btn-sm" onClick={() => window.confirm('Delete this image? Pages using it will show no image.') && remove.mutate(m.id)}>Delete</button>
-                        </div>
-                      )}
-                    </form>
-                  </li>
-                ))}
-              </ul>
-            )
-          }
+          {(items) => {
+            const categories = [...new Set(items.map((m) => m.category).filter(Boolean))].sort();
+            const shown = items.filter((m) => !category || m.category === category);
+            return items.length === 0 ? <Empty>No images yet.</Empty> : (
+              <>
+                <label className="mb-4 block max-w-xs"><span className="label">Show category</span>
+                  <select className="field" value={category} onChange={(e) => setCategory(e.target.value)}>
+                    <option value="">All ({items.length})</option>
+                    {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </label>
+                <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {shown.map((m) => (
+                    <li key={m.id} className="panel">
+                      <a href={`/uploads/${m.baseName}-${m.widths.at(-1)}.webp`} target="_blank" rel="noreferrer" title="Open full size">
+                        <img src={thumb(m)} alt={m.altEn} loading="lazy" className="h-40 w-full object-cover" />
+                      </a>
+                      <p className="mt-2 truncate text-xs">{m.originalName} · {m.width}×{m.height}</p>
+                      <details className="mt-2">
+                        <summary className="cursor-pointer text-sm font-semibold">Details</summary>
+                        <form key={m.baseName} className="mt-2 space-y-2" onSubmit={(e) => { e.preventDefault(); update.mutate({ id: m.id, body: Object.fromEntries(new FormData(e.currentTarget)) }); }}>
+                          {(Object.keys(MEDIA_FIELDS) as (keyof typeof MEDIA_FIELDS)[]).map((k) => (
+                            <label key={k} className="block"><span className="label">{MEDIA_FIELDS[k]}</span><input className="field" name={k} defaultValue={m[k]} /></label>
+                          ))}
+                          {can('media.manage') && (
+                            <div className="flex flex-wrap gap-2">
+                              <button className="btn btn-primary btn-sm">Save</button>
+                              <label className="btn btn-outline btn-sm cursor-pointer">
+                                Replace file
+                                <input
+                                  type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    const body = new FormData();
+                                    body.append('file', file);
+                                    replace.mutate({ id: m.id, body });
+                                  }}
+                                />
+                              </label>
+                              <button type="button" className="btn btn-danger btn-sm" onClick={() => window.confirm('Delete this image? Pages using it will show no image.') && remove.mutate(m.id)}>Delete</button>
+                            </div>
+                          )}
+                        </form>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            );
+          }}
         </Load>
       </div>
     </>

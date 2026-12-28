@@ -4,6 +4,9 @@ import type { Block, CompanySettings, ContactSettings, SiteSettings } from './sc
 export interface ImageData {
   src: string;
   srcSet: string;
+  /** AVIF variants of the same widths; empty when the file predates AVIF generation. */
+  avifSrcSet: string;
+  caption: string;
   width: number;
   height: number;
   alt: string;
@@ -42,6 +45,7 @@ export interface DivisionSummary {
 
 export interface RenderBlock extends Block {
   image: ImageData | null;
+  images: ImageData[];
 }
 
 export interface ProductSummary {

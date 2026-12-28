@@ -1,40 +1,51 @@
 /*
- * Freely licensed photographs from Wikimedia Commons, imported by `npm run images:import`.
- * Alt text describes what is actually shown. None of these may be presented as the Port of Beira
- * unless it is: the only Beira item here is a historical nautical chart. Add genuine Beira
- * photographs through the media library.
+ * Where each bundled photograph appears. Files and their sources, creators and licences are listed
+ * in web/public/images/image-manifest.json. None of the stock photographs shows company premises or
+ * assets; only the files under port-of-beira/ depict Beira.
  */
-export interface SeedImage {
-  file: string;
-  altEn: string;
-  altPt: string;
-  /** Page keys that receive this as their main image when they have none. */
-  pages: string[];
-}
 
-export const seedImages: SeedImage[] = [
-  {
-    file: 'File:Corn grains.JPG',
-    altEn: 'Close view of dried yellow maize kernels',
-    altPt: 'Grãos de milho amarelo seco vistos de perto',
-    pages: ['agricultural-commodities'],
-  },
-  {
-    file: 'File:Aahus port container terminal.JPG',
-    altEn: 'Containers being handled at the port terminal in Åhus, Sweden',
-    altPt: 'Movimentação de contentores no terminal portuário de Åhus, Suécia',
-    pages: ['logistics', 'cargo-maritime'],
-  },
-  {
-    file: 'File:Aarhus container terminal.jpg',
-    altEn: 'Stacked containers and cranes at the Aarhus container terminal, Denmark',
-    altPt: 'Contentores empilhados e gruas no terminal de Aarhus, Dinamarca',
-    pages: ['import-export', 'freight-clearing'],
-  },
-  {
-    file: 'File:Admiralty Chart No 1003 Approaches to Porto de Beira, Published 1951.jpg',
-    altEn: 'Nautical chart of the approaches to the Port of Beira, published in 1951',
-    altPt: 'Carta náutica de 1951 dos acessos ao Porto da Beira',
-    pages: ['port'],
-  },
-];
+/** Main (header and card) photograph per page key. */
+export const mainImages: Record<string, string> = {
+  home: 'hero/international-cargo-shipping',
+  about: 'company/silo-row',
+  services: 'cargo/ship-at-quay',
+  products: 'commodities/dried-beans-and-maize',
+  logistics: 'logistics/stacked-containers',
+  port: 'port-of-beira/macuti-lighthouse-beira',
+  contact: 'shipping/container-yard-from-above',
+  insights: 'agriculture/combine-at-sunset',
+  'agricultural-commodities': 'agriculture/wheat-field',
+  fertilizers: 'fertilizers/field-input-application',
+  seafood: 'seafood/fresh-catch-in-crates',
+  'import-export': 'cargo/container-yard-aerial',
+  'freight-clearing': 'logistics/port-cranes-loading',
+  'cargo-maritime': 'shipping/maritime-transportation',
+  'oil-transport': 'oil-transport/oil-tanker-transportation',
+  'contract-management': 'company/contract-signing',
+  'general-merchandise': 'cargo/packaged-merchandise',
+};
+
+export const galleries: Record<string, string[]> = {
+  'agricultural-commodities': [
+    'commodities/wheat-grain-kernels', 'commodities/groundnuts-in-sacks',
+    'commodities/assorted-dry-beans', 'commodities/grain-silos-and-trucks',
+  ],
+  fertilizers: ['fertilizers/white-granules', 'fertilizers/brown-granules', 'fertilizers/tractor-applying-inputs'],
+  seafood: ['seafood/whole-fish-on-ice', 'seafood/prawns-on-ice', 'seafood/fresh-mussels'],
+  'import-export': ['cargo/container-terminal', 'cargo/containers-on-quay'],
+  'freight-clearing': ['logistics/road-freight-truck', 'logistics/container-loading-from-above'],
+  'cargo-maritime': ['shipping/ships-at-container-cranes', 'shipping/bulk-carrier-at-sea'],
+  'oil-transport': ['oil-transport/tanker-from-above', 'oil-transport/tankers-alongside'],
+  'contract-management': ['company/document-review', 'company/signature-detail'],
+  'general-merchandise': ['cargo/warehouse-racking', 'cargo/warehouse-aisles'],
+  port: ['port-of-beira/beira-municipal-council', 'port-of-beira/beira-commercial-association', 'port-of-beira/beira-street-scene'],
+};
+
+export const sectionImages = {
+  companyIntro: 'company/grain-storage-silos',
+  globalTrade: 'shipping/container-ship-underway',
+  beiraPort: 'port-of-beira/beira-port-mozambique',
+  callToAction: 'backgrounds/container-ship-overhead',
+  about: 'commodities/groundnuts-open-sack',
+  logistics: 'logistics/forklift-warehouse',
+};

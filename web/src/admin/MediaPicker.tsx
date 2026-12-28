@@ -14,6 +14,9 @@ export interface MediaItem {
   credit: string;
   license: string;
   sourceUrl: string;
+  captionEn: string;
+  captionPt: string;
+  category: string;
 }
 
 export const thumb = (m: MediaItem) => `/uploads/${m.baseName}-${m.widths[0]}.webp`;
@@ -38,6 +41,9 @@ export function UploadForm() {
       <label><span className="label">Alt text (Portuguese)</span><input className="field" name="altPt" maxLength={250} /></label>
       <label><span className="label">Credit / photographer</span><input className="field" name="credit" maxLength={250} /></label>
       <label><span className="label">Licence</span><input className="field" name="license" maxLength={120} /></label>
+      <label><span className="label">Caption (English, optional)</span><input className="field" name="captionEn" maxLength={300} /></label>
+      <label><span className="label">Caption (Portuguese, optional)</span><input className="field" name="captionPt" maxLength={300} /></label>
+      <label><span className="label">Category</span><input className="field" name="category" maxLength={60} placeholder="for example seafood" /></label>
       <div className="sm:col-span-2"><button className="btn btn-primary" disabled={upload.isPending}>{upload.isPending ? 'Uploading…' : 'Upload'}</button></div>
     </form>
   );

@@ -78,8 +78,10 @@ export async function notFoundPage(site: SitePayload): Promise<Resolved> {
 }
 
 async function renderBlocks(blocks: Block[], locale: Locale): Promise<RenderBlock[]> {
-  const image = await imageLookup(blocks.map((b) => b.imageId), locale);
-  return blocks.filter((b) => b.visible).map((b) => ({ ...b, image: image(b.imageId) }));
+  const image = await imageLookup(blocks.flatMap((b) => [b.imageId, ...b.imageIds]), locale);
+  return blocks
+    .filter((b) => b.visible)
+    .map((b) => ({ ...b, image: image(b.imageId), images: b.imageIds.flatMap((id) => image(id) ?? []) }));
 }
 
 async function alternatesFor(pageId: string) {
