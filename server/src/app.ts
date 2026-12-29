@@ -10,6 +10,7 @@ import { env } from './env';
 import { logger } from './lib/logger';
 import { prisma } from './lib/prisma';
 import { getSetting } from './lib/settings';
+import { serveUploads } from './lib/storage';
 import { loadUser, requireAuth } from './middleware/auth';
 import { errorHandler } from './middleware/error';
 import { apiLimiter, sameOrigin } from './middleware/security';
@@ -140,7 +141,7 @@ export function createApp(vite: ViteDevServer | null) {
     res.type('application/xml').send(renderSitemap(await sitemapEntries(kind)));
   });
 
-  app.use('/uploads', express.static(env.uploadDir, { immutable: true, maxAge: '30d', fallthrough: false, index: false }));
+  app.use('/uploads', serveUploads);
   if (vite) app.use(vite.middlewares);
   else {
     const client = path.join(env.webRoot, 'dist/client');

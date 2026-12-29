@@ -365,8 +365,8 @@ async function resolveArticle(site: SitePayload, parent: Row, slug: string, prev
 
 async function search(site: SitePayload, query: string) {
   const { locale } = site;
-  /* The utf8mb4 _ci collation makes these matches case-insensitive. */
-  const has = { contains: query };
+  /* Postgres compares case-sensitively unless asked not to. */
+  const has = { contains: query, mode: 'insensitive' as const };
   const [pages, products, articles] = await Promise.all([
     prisma.pageTranslation.findMany({
       where: { locale, page: { ...visible(), type: { not: 'SEARCH' } }, OR: [{ title: has }, { intro: has }] },

@@ -6,6 +6,7 @@ import { env } from '../env';
 import { audit } from '../lib/audit';
 import { decrypt, encrypt, hashPassword, newTotpSecret, randomToken, sha256, verifyPassword, verifyTotp } from '../lib/crypto';
 import { HttpError } from '../lib/errors';
+import { inBackground } from '../lib/background';
 import { sendMail } from '../lib/mailer';
 import { prisma } from '../lib/prisma';
 import { loadUser, requireAuth, SESSION_COOKIE, type AuthUser } from '../middleware/auth';
@@ -91,11 +92,11 @@ authRouter.post('/forgot', loginLimiter, async (req, res) => {
       data: { tokenHash: sha256(token), userId: user.id, expiresAt: new Date(Date.now() + 3_600_000) },
     });
     /* Token in the fragment so it never reaches server or proxy logs. Not awaited: constant response time. */
-    void sendMail({
+    inBackground(sendMail({
       to: user.email,
       subject: 'Reset your password',
       text: `Use this link within one hour to set a new password:\n\n${env.SITE_URL}/admin/reset#${token}\n\nIf you did not ask for this, ignore this email.`,
-    });
+    }));
   }
   res.json({ ok: true });
 });

@@ -1,9 +1,11 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  /* The second target is the Linux runtime of Vercel Functions. */
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -311,7 +313,7 @@ model ArticleTranslation {
   slug      String
   title     String
   excerpt   String  @default("") @db.VarChar(400)
-  body      String @db.LongText
+  body      String @db.Text
 
   @@id([articleId, locale])
   @@unique([locale, slug])

@@ -11,8 +11,11 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   APP_ENCRYPTION_KEY: z
     .string()
+    .trim()
     .regex(/^[0-9a-fA-F]{64}$/, 'APP_ENCRYPTION_KEY must be 64 hexadecimal characters (32 bytes)'),
   UPLOAD_DIR: z.string().default(''),
+  /** Set by Vercel when a Blob store is connected. Uploads then go to Blob instead of disk. */
+  BLOB_READ_WRITE_TOKEN: z.string().default(''),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   GITHUB_TOKEN: z.string().default(''),
   DEPLOY_REPORT_SECRET: z.string().default(''),
@@ -20,7 +23,13 @@ const schema = z.object({
   APP_COMMIT: z.string().default(''),
 });
 
-const parsed = schema.safeParse(process.env);
+/* Vercel supplies the production host and commit, so they need not be configured by hand. */
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const parsed = schema.safeParse({
+  ...process.env,
+  SITE_URL: process.env.SITE_URL || (vercelHost ? `https://${vercelHost}` : undefined),
+  APP_COMMIT: process.env.APP_COMMIT || process.env.VERCEL_GIT_COMMIT_SHA,
+});
 if (!parsed.success) {
   console.error('Invalid environment configuration:');
   for (const issue of parsed.error.issues) console.error(`  ${issue.path.join('.')}: ${issue.message}`);

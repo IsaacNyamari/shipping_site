@@ -1,541 +1,636 @@
--- CreateTable
-CREATE TABLE `User` (
-    `id` VARCHAR(191) NOT NULL,
-    `email` VARCHAR(200) NOT NULL,
-    `name` VARCHAR(191) NOT NULL,
-    `passwordHash` VARCHAR(191) NOT NULL,
-    `roleId` VARCHAR(191) NOT NULL,
-    `isActive` BOOLEAN NOT NULL DEFAULT true,
-    `totpSecretEnc` VARCHAR(191) NULL,
-    `totpEnabled` BOOLEAN NOT NULL DEFAULT false,
-    `failedLogins` INTEGER NOT NULL DEFAULT 0,
-    `lockedUntil` DATETIME(3) NULL,
-    `lastLoginAt` DATETIME(3) NULL,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updatedAt` DATETIME(3) NOT NULL,
-    `deletedAt` DATETIME(3) NULL,
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
 
-    UNIQUE INDEX `User_email_key`(`email`),
-    INDEX `User_roleId_idx`(`roleId`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- CreateEnum
+CREATE TYPE "Locale" AS ENUM ('en', 'pt');
 
--- CreateTable
-CREATE TABLE `Role` (
-    `id` VARCHAR(191) NOT NULL,
-    `key` VARCHAR(191) NOT NULL,
-    `name` VARCHAR(191) NOT NULL,
+-- CreateEnum
+CREATE TYPE "ContentStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'SCHEDULED', 'ARCHIVED');
 
-    UNIQUE INDEX `Role_key_key`(`key`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- CreateEnum
+CREATE TYPE "PageType" AS ENUM ('HOME', 'ABOUT', 'SERVICES', 'DIVISION', 'PRODUCTS', 'LOGISTICS', 'PORT', 'CONTACT', 'INSIGHTS', 'LEGAL', 'SITEMAP', 'SEARCH', 'CUSTOM');
+
+-- CreateEnum
+CREATE TYPE "Availability" AS ENUM ('ON_REQUEST', 'AVAILABLE', 'SEASONAL', 'UNAVAILABLE');
+
+-- CreateEnum
+CREATE TYPE "EnquiryStatus" AS ENUM ('NEW', 'UNDER_REVIEW', 'CONTACTED', 'QUOTED', 'IN_NEGOTIATION', 'COMPLETED', 'CLOSED');
+
+-- CreateEnum
+CREATE TYPE "DeploymentStatus" AS ENUM ('PENDING', 'IN_PROGRESS', 'SUCCESS', 'FAILED', 'CANCELLED');
 
 -- CreateTable
-CREATE TABLE `Permission` (
-    `id` VARCHAR(191) NOT NULL,
-    `key` VARCHAR(191) NOT NULL,
+CREATE TABLE "User" (
+    "id" TEXT NOT NULL,
+    "email" VARCHAR(200) NOT NULL,
+    "name" TEXT NOT NULL,
+    "passwordHash" TEXT NOT NULL,
+    "roleId" TEXT NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "totpSecretEnc" TEXT,
+    "totpEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "failedLogins" INTEGER NOT NULL DEFAULT 0,
+    "lockedUntil" TIMESTAMP(3),
+    "lastLoginAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
-    UNIQUE INDEX `Permission_key_key`(`key`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `RolePermission` (
-    `roleId` VARCHAR(191) NOT NULL,
-    `permissionId` VARCHAR(191) NOT NULL,
-
-    PRIMARY KEY (`roleId`, `permissionId`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `Session` (
-    `id` VARCHAR(191) NOT NULL,
-    `userId` VARCHAR(191) NOT NULL,
-    `csrfToken` VARCHAR(191) NOT NULL,
-    `ip` VARCHAR(191) NULL,
-    `userAgent` VARCHAR(300) NULL,
-    `expiresAt` DATETIME(3) NOT NULL,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-
-    INDEX `Session_userId_idx`(`userId`),
-    INDEX `Session_expiresAt_idx`(`expiresAt`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `PasswordReset` (
-    `tokenHash` VARCHAR(191) NOT NULL,
-    `userId` VARCHAR(191) NOT NULL,
-    `expiresAt` DATETIME(3) NOT NULL,
-    `usedAt` DATETIME(3) NULL,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+CREATE TABLE "Role" (
+    "id" TEXT NOT NULL,
+    "key" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
 
-    INDEX `PasswordReset_userId_idx`(`userId`),
-    PRIMARY KEY (`tokenHash`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "Role_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `Media` (
-    `id` VARCHAR(191) NOT NULL,
-    `baseName` VARCHAR(191) NOT NULL,
-    `originalName` VARCHAR(200) NOT NULL,
-    `width` INTEGER NOT NULL,
-    `height` INTEGER NOT NULL,
-    `size` INTEGER NOT NULL,
-    `widths` JSON NOT NULL,
-    `altEn` VARCHAR(250) NOT NULL DEFAULT '',
-    `altPt` VARCHAR(250) NOT NULL DEFAULT '',
-    `credit` VARCHAR(500) NOT NULL DEFAULT '',
-    `license` VARCHAR(191) NOT NULL DEFAULT '',
-    `sourceUrl` VARCHAR(500) NOT NULL DEFAULT '',
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `deletedAt` DATETIME(3) NULL,
+CREATE TABLE "Permission" (
+    "id" TEXT NOT NULL,
+    "key" TEXT NOT NULL,
 
-    UNIQUE INDEX `Media_baseName_key`(`baseName`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "Permission_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `Page` (
-    `id` VARCHAR(191) NOT NULL,
-    `key` VARCHAR(191) NOT NULL,
-    `type` ENUM('HOME', 'ABOUT', 'SERVICES', 'DIVISION', 'PRODUCTS', 'LOGISTICS', 'PORT', 'CONTACT', 'INSIGHTS', 'LEGAL', 'SITEMAP', 'SEARCH', 'CUSTOM') NOT NULL,
-    `status` ENUM('DRAFT', 'PUBLISHED', 'SCHEDULED', 'ARCHIVED') NOT NULL DEFAULT 'DRAFT',
-    `publishAt` DATETIME(3) NULL,
-    `imageId` VARCHAR(191) NULL,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updatedAt` DATETIME(3) NOT NULL,
-    `deletedAt` DATETIME(3) NULL,
+CREATE TABLE "RolePermission" (
+    "roleId" TEXT NOT NULL,
+    "permissionId" TEXT NOT NULL,
 
-    UNIQUE INDEX `Page_key_key`(`key`),
-    INDEX `Page_status_type_idx`(`status`, `type`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "RolePermission_pkey" PRIMARY KEY ("roleId","permissionId")
+);
 
 -- CreateTable
-CREATE TABLE `PageTranslation` (
-    `id` VARCHAR(191) NOT NULL,
-    `pageId` VARCHAR(191) NOT NULL,
-    `locale` ENUM('en', 'pt') NOT NULL,
-    `path` VARCHAR(200) NOT NULL,
-    `title` VARCHAR(191) NOT NULL,
-    `navLabel` VARCHAR(191) NOT NULL,
-    `intro` TEXT NOT NULL,
-    `blocks` JSON NOT NULL,
-    `updatedAt` DATETIME(3) NOT NULL,
+CREATE TABLE "Session" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "csrfToken" TEXT NOT NULL,
+    "ip" TEXT,
+    "userAgent" VARCHAR(300),
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    UNIQUE INDEX `PageTranslation_pageId_locale_key`(`pageId`, `locale`),
-    UNIQUE INDEX `PageTranslation_locale_path_key`(`locale`, `path`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "Session_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `BusinessDivision` (
-    `id` VARCHAR(191) NOT NULL,
-    `pageId` VARCHAR(191) NOT NULL,
-    `sortOrder` INTEGER NOT NULL DEFAULT 0,
-    `isVisible` BOOLEAN NOT NULL DEFAULT true,
+CREATE TABLE "PasswordReset" (
+    "tokenHash" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "usedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    UNIQUE INDEX `BusinessDivision_pageId_key`(`pageId`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `Service` (
-    `id` VARCHAR(191) NOT NULL,
-    `divisionId` VARCHAR(191) NOT NULL,
-    `sortOrder` INTEGER NOT NULL DEFAULT 0,
-    `isVisible` BOOLEAN NOT NULL DEFAULT true,
-
-    INDEX `Service_divisionId_sortOrder_idx`(`divisionId`, `sortOrder`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "PasswordReset_pkey" PRIMARY KEY ("tokenHash")
+);
 
 -- CreateTable
-CREATE TABLE `ServiceTranslation` (
-    `serviceId` VARCHAR(191) NOT NULL,
-    `locale` ENUM('en', 'pt') NOT NULL,
-    `name` VARCHAR(191) NOT NULL,
-    `description` TEXT NOT NULL,
+CREATE TABLE "Media" (
+    "id" TEXT NOT NULL,
+    "baseName" TEXT NOT NULL,
+    "originalName" VARCHAR(200) NOT NULL,
+    "width" INTEGER NOT NULL,
+    "height" INTEGER NOT NULL,
+    "size" INTEGER NOT NULL,
+    "widths" JSONB NOT NULL,
+    "altEn" VARCHAR(250) NOT NULL DEFAULT '',
+    "altPt" VARCHAR(250) NOT NULL DEFAULT '',
+    "credit" VARCHAR(500) NOT NULL DEFAULT '',
+    "license" TEXT NOT NULL DEFAULT '',
+    "sourceUrl" VARCHAR(500) NOT NULL DEFAULT '',
+    "captionEn" VARCHAR(300) NOT NULL DEFAULT '',
+    "captionPt" VARCHAR(300) NOT NULL DEFAULT '',
+    "category" VARCHAR(60) NOT NULL DEFAULT '',
+    "avif" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "deletedAt" TIMESTAMP(3),
 
-    PRIMARY KEY (`serviceId`, `locale`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `ProductCategory` (
-    `id` VARCHAR(191) NOT NULL,
-    `sortOrder` INTEGER NOT NULL DEFAULT 0,
-    `isVisible` BOOLEAN NOT NULL DEFAULT true,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `ProductCategoryTranslation` (
-    `categoryId` VARCHAR(191) NOT NULL,
-    `locale` ENUM('en', 'pt') NOT NULL,
-    `name` VARCHAR(191) NOT NULL,
-    `slug` VARCHAR(191) NOT NULL,
-    `description` TEXT NOT NULL,
-
-    UNIQUE INDEX `ProductCategoryTranslation_locale_slug_key`(`locale`, `slug`),
-    PRIMARY KEY (`categoryId`, `locale`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "Media_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `Product` (
-    `id` VARCHAR(191) NOT NULL,
-    `categoryId` VARCHAR(191) NOT NULL,
-    `status` ENUM('DRAFT', 'PUBLISHED', 'SCHEDULED', 'ARCHIVED') NOT NULL DEFAULT 'DRAFT',
-    `publishAt` DATETIME(3) NULL,
-    `availability` ENUM('ON_REQUEST', 'AVAILABLE', 'SEASONAL', 'UNAVAILABLE') NOT NULL DEFAULT 'ON_REQUEST',
-    `imageIds` JSON NOT NULL,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updatedAt` DATETIME(3) NOT NULL,
-    `deletedAt` DATETIME(3) NULL,
+CREATE TABLE "Page" (
+    "id" TEXT NOT NULL,
+    "key" TEXT NOT NULL,
+    "type" "PageType" NOT NULL,
+    "status" "ContentStatus" NOT NULL DEFAULT 'DRAFT',
+    "publishAt" TIMESTAMP(3),
+    "imageId" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
-    INDEX `Product_status_categoryId_idx`(`status`, `categoryId`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `ProductTranslation` (
-    `productId` VARCHAR(191) NOT NULL,
-    `locale` ENUM('en', 'pt') NOT NULL,
-    `name` VARCHAR(191) NOT NULL,
-    `slug` VARCHAR(191) NOT NULL,
-    `description` TEXT NOT NULL,
-    `specifications` JSON NOT NULL,
-    `origin` VARCHAR(191) NOT NULL DEFAULT '',
-    `packaging` VARCHAR(300) NOT NULL DEFAULT '',
-    `minimumOrder` VARCHAR(191) NOT NULL DEFAULT '',
-
-    UNIQUE INDEX `ProductTranslation_locale_slug_key`(`locale`, `slug`),
-    PRIMARY KEY (`productId`, `locale`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "Page_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `BlogCategory` (
-    `id` VARCHAR(191) NOT NULL,
-    `slug` VARCHAR(191) NOT NULL,
-    `nameEn` VARCHAR(191) NOT NULL,
-    `namePt` VARCHAR(191) NOT NULL,
+CREATE TABLE "PageTranslation" (
+    "id" TEXT NOT NULL,
+    "pageId" TEXT NOT NULL,
+    "locale" "Locale" NOT NULL,
+    "path" VARCHAR(200) NOT NULL,
+    "title" TEXT NOT NULL,
+    "navLabel" TEXT NOT NULL,
+    "intro" TEXT NOT NULL,
+    "blocks" JSONB NOT NULL,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
 
-    UNIQUE INDEX `BlogCategory_slug_key`(`slug`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `BlogTag` (
-    `id` VARCHAR(191) NOT NULL,
-    `slug` VARCHAR(191) NOT NULL,
-    `name` VARCHAR(191) NOT NULL,
-
-    UNIQUE INDEX `BlogTag_slug_key`(`slug`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "PageTranslation_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `Article` (
-    `id` VARCHAR(191) NOT NULL,
-    `status` ENUM('DRAFT', 'PUBLISHED', 'SCHEDULED', 'ARCHIVED') NOT NULL DEFAULT 'DRAFT',
-    `publishAt` DATETIME(3) NULL,
-    `publishedAt` DATETIME(3) NULL,
-    `authorName` VARCHAR(191) NOT NULL,
-    `featuredImageId` VARCHAR(191) NULL,
-    `factChecked` BOOLEAN NOT NULL DEFAULT false,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updatedAt` DATETIME(3) NOT NULL,
-    `deletedAt` DATETIME(3) NULL,
+CREATE TABLE "BusinessDivision" (
+    "id" TEXT NOT NULL,
+    "pageId" TEXT NOT NULL,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
+    "isVisible" BOOLEAN NOT NULL DEFAULT true,
 
-    INDEX `Article_status_publishedAt_idx`(`status`, `publishedAt`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "BusinessDivision_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `ArticleTranslation` (
-    `articleId` VARCHAR(191) NOT NULL,
-    `locale` ENUM('en', 'pt') NOT NULL,
-    `slug` VARCHAR(191) NOT NULL,
-    `title` VARCHAR(191) NOT NULL,
-    `excerpt` VARCHAR(400) NOT NULL DEFAULT '',
-    `body` LONGTEXT NOT NULL,
+CREATE TABLE "Service" (
+    "id" TEXT NOT NULL,
+    "divisionId" TEXT NOT NULL,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
+    "isVisible" BOOLEAN NOT NULL DEFAULT true,
 
-    UNIQUE INDEX `ArticleTranslation_locale_slug_key`(`locale`, `slug`),
-    PRIMARY KEY (`articleId`, `locale`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "Service_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `Menu` (
-    `id` VARCHAR(191) NOT NULL,
-    `key` VARCHAR(191) NOT NULL,
-    `name` VARCHAR(191) NOT NULL,
+CREATE TABLE "ServiceTranslation" (
+    "serviceId" TEXT NOT NULL,
+    "locale" "Locale" NOT NULL,
+    "name" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
 
-    UNIQUE INDEX `Menu_key_key`(`key`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `MenuItem` (
-    `id` VARCHAR(191) NOT NULL,
-    `menuId` VARCHAR(191) NOT NULL,
-    `pageId` VARCHAR(191) NULL,
-    `url` VARCHAR(500) NOT NULL DEFAULT '',
-    `labelEn` VARCHAR(191) NOT NULL DEFAULT '',
-    `labelPt` VARCHAR(191) NOT NULL DEFAULT '',
-    `sortOrder` INTEGER NOT NULL DEFAULT 0,
-    `isVisible` BOOLEAN NOT NULL DEFAULT true,
-
-    INDEX `MenuItem_menuId_sortOrder_idx`(`menuId`, `sortOrder`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "ServiceTranslation_pkey" PRIMARY KEY ("serviceId","locale")
+);
 
 -- CreateTable
-CREATE TABLE `TranslationOverride` (
-    `locale` ENUM('en', 'pt') NOT NULL,
-    `key` VARCHAR(191) NOT NULL,
-    `value` VARCHAR(600) NOT NULL,
+CREATE TABLE "ProductCategory" (
+    "id" TEXT NOT NULL,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
+    "isVisible" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    PRIMARY KEY (`locale`, `key`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `Enquiry` (
-    `id` VARCHAR(191) NOT NULL,
-    `reference` VARCHAR(191) NOT NULL,
-    `name` VARCHAR(191) NOT NULL,
-    `company` VARCHAR(191) NOT NULL DEFAULT '',
-    `email` VARCHAR(200) NOT NULL,
-    `phone` VARCHAR(191) NOT NULL DEFAULT '',
-    `country` VARCHAR(191) NOT NULL DEFAULT '',
-    `type` VARCHAR(191) NOT NULL,
-    `subject` VARCHAR(200) NOT NULL DEFAULT '',
-    `message` TEXT NOT NULL,
-    `locale` ENUM('en', 'pt') NOT NULL DEFAULT 'en',
-    `sourcePath` VARCHAR(300) NOT NULL DEFAULT '',
-    `status` ENUM('NEW', 'UNDER_REVIEW', 'CONTACTED', 'QUOTED', 'IN_NEGOTIATION', 'COMPLETED', 'CLOSED') NOT NULL DEFAULT 'NEW',
-    `assignedToId` VARCHAR(191) NULL,
-    `notifiedAt` DATETIME(3) NULL,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updatedAt` DATETIME(3) NOT NULL,
-    `deletedAt` DATETIME(3) NULL,
-
-    UNIQUE INDEX `Enquiry_reference_key`(`reference`),
-    INDEX `Enquiry_status_createdAt_idx`(`status`, `createdAt`),
-    INDEX `Enquiry_createdAt_idx`(`createdAt`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "ProductCategory_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `EnquiryNote` (
-    `id` VARCHAR(191) NOT NULL,
-    `enquiryId` VARCHAR(191) NOT NULL,
-    `authorId` VARCHAR(191) NOT NULL,
-    `body` TEXT NOT NULL,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+CREATE TABLE "ProductCategoryTranslation" (
+    "categoryId" TEXT NOT NULL,
+    "locale" "Locale" NOT NULL,
+    "name" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
 
-    INDEX `EnquiryNote_enquiryId_idx`(`enquiryId`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `Setting` (
-    `key` VARCHAR(191) NOT NULL,
-    `value` JSON NOT NULL,
-    `updatedAt` DATETIME(3) NOT NULL,
-
-    PRIMARY KEY (`key`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "ProductCategoryTranslation_pkey" PRIMARY KEY ("categoryId","locale")
+);
 
 -- CreateTable
-CREATE TABLE `NotificationSetting` (
-    `id` VARCHAR(191) NOT NULL DEFAULT 'default',
-    `smtpHost` VARCHAR(200) NOT NULL DEFAULT '',
-    `smtpPort` INTEGER NOT NULL DEFAULT 587,
-    `smtpSecure` BOOLEAN NOT NULL DEFAULT false,
-    `smtpUser` VARCHAR(200) NOT NULL DEFAULT '',
-    `smtpPassEnc` VARCHAR(600) NULL,
-    `fromAddress` VARCHAR(200) NOT NULL DEFAULT '',
-    `recipients` JSON NOT NULL,
-    `notifyOnEnquiry` BOOLEAN NOT NULL DEFAULT true,
-    `updatedAt` DATETIME(3) NOT NULL,
+CREATE TABLE "Product" (
+    "id" TEXT NOT NULL,
+    "categoryId" TEXT NOT NULL,
+    "status" "ContentStatus" NOT NULL DEFAULT 'DRAFT',
+    "publishAt" TIMESTAMP(3),
+    "availability" "Availability" NOT NULL DEFAULT 'ON_REQUEST',
+    "imageIds" JSONB NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `GitHubIntegration` (
-    `id` VARCHAR(191) NOT NULL DEFAULT 'default',
-    `owner` VARCHAR(191) NOT NULL,
-    `repo` VARCHAR(191) NOT NULL,
-    `branch` VARCHAR(191) NOT NULL DEFAULT 'main',
-    `workflowFile` VARCHAR(191) NOT NULL DEFAULT 'deploy.yml',
-    `tokenEnc` VARCHAR(600) NULL,
-    `updatedAt` DATETIME(3) NOT NULL,
-
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "Product_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `Deployment` (
-    `id` VARCHAR(191) NOT NULL,
-    `status` ENUM('PENDING', 'IN_PROGRESS', 'SUCCESS', 'FAILED', 'CANCELLED') NOT NULL DEFAULT 'PENDING',
-    `branch` VARCHAR(191) NOT NULL,
-    `commitSha` VARCHAR(191) NOT NULL DEFAULT '',
-    `commitMessage` VARCHAR(200) NOT NULL DEFAULT '',
-    `runId` VARCHAR(191) NULL,
-    `runUrl` VARCHAR(300) NOT NULL DEFAULT '',
-    `errorSummary` VARCHAR(300) NOT NULL DEFAULT '',
-    `triggeredById` VARCHAR(191) NULL,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `finishedAt` DATETIME(3) NULL,
+CREATE TABLE "ProductTranslation" (
+    "productId" TEXT NOT NULL,
+    "locale" "Locale" NOT NULL,
+    "name" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "specifications" JSONB NOT NULL,
+    "origin" TEXT NOT NULL DEFAULT '',
+    "packaging" VARCHAR(300) NOT NULL DEFAULT '',
+    "minimumOrder" TEXT NOT NULL DEFAULT '',
 
-    UNIQUE INDEX `Deployment_runId_key`(`runId`),
-    INDEX `Deployment_createdAt_idx`(`createdAt`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "ProductTranslation_pkey" PRIMARY KEY ("productId","locale")
+);
 
 -- CreateTable
-CREATE TABLE `SeoMetadata` (
-    `id` VARCHAR(191) NOT NULL,
-    `entityType` VARCHAR(191) NOT NULL,
-    `entityId` VARCHAR(191) NOT NULL,
-    `locale` ENUM('en', 'pt') NOT NULL,
-    `title` VARCHAR(191) NOT NULL DEFAULT '',
-    `description` VARCHAR(320) NOT NULL DEFAULT '',
-    `canonicalUrl` VARCHAR(500) NOT NULL DEFAULT '',
-    `focusKeyword` VARCHAR(191) NOT NULL DEFAULT '',
-    `secondaryKeywords` VARCHAR(400) NOT NULL DEFAULT '',
-    `ogTitle` VARCHAR(191) NOT NULL DEFAULT '',
-    `ogDescription` VARCHAR(320) NOT NULL DEFAULT '',
-    `ogImageId` VARCHAR(191) NULL,
-    `noindex` BOOLEAN NOT NULL DEFAULT false,
-    `nofollow` BOOLEAN NOT NULL DEFAULT false,
-    `includeInSitemap` BOOLEAN NOT NULL DEFAULT true,
-    `structuredData` BOOLEAN NOT NULL DEFAULT true,
-    `updatedAt` DATETIME(3) NOT NULL,
+CREATE TABLE "BlogCategory" (
+    "id" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "nameEn" TEXT NOT NULL,
+    "namePt" TEXT NOT NULL,
 
-    UNIQUE INDEX `SeoMetadata_entityType_entityId_locale_key`(`entityType`, `entityId`, `locale`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "BlogCategory_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `Redirect` (
-    `id` VARCHAR(191) NOT NULL,
-    `fromPath` VARCHAR(500) NOT NULL,
-    `toPath` VARCHAR(500) NOT NULL,
-    `statusCode` INTEGER NOT NULL DEFAULT 301,
-    `hits` INTEGER NOT NULL DEFAULT 0,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+CREATE TABLE "BlogTag" (
+    "id" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
 
-    UNIQUE INDEX `Redirect_fromPath_key`(`fromPath`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "BlogTag_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `AuditLog` (
-    `id` VARCHAR(191) NOT NULL,
-    `userId` VARCHAR(191) NULL,
-    `action` VARCHAR(191) NOT NULL,
-    `entity` VARCHAR(191) NOT NULL DEFAULT '',
-    `entityId` VARCHAR(191) NOT NULL DEFAULT '',
-    `detail` VARCHAR(500) NOT NULL DEFAULT '',
-    `ip` VARCHAR(191) NULL,
-    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+CREATE TABLE "Article" (
+    "id" TEXT NOT NULL,
+    "status" "ContentStatus" NOT NULL DEFAULT 'DRAFT',
+    "publishAt" TIMESTAMP(3),
+    "publishedAt" TIMESTAMP(3),
+    "authorName" TEXT NOT NULL,
+    "featuredImageId" TEXT,
+    "factChecked" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
 
-    INDEX `AuditLog_createdAt_idx`(`createdAt`),
-    INDEX `AuditLog_entity_entityId_idx`(`entity`, `entityId`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `_ArticleToBlogCategory` (
-    `A` VARCHAR(191) NOT NULL,
-    `B` VARCHAR(191) NOT NULL,
-
-    UNIQUE INDEX `_ArticleToBlogCategory_AB_unique`(`A`, `B`),
-    INDEX `_ArticleToBlogCategory_B_index`(`B`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "Article_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
-CREATE TABLE `_ArticleToBlogTag` (
-    `A` VARCHAR(191) NOT NULL,
-    `B` VARCHAR(191) NOT NULL,
+CREATE TABLE "ArticleTranslation" (
+    "articleId" TEXT NOT NULL,
+    "locale" "Locale" NOT NULL,
+    "slug" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "excerpt" VARCHAR(400) NOT NULL DEFAULT '',
+    "body" TEXT NOT NULL,
 
-    UNIQUE INDEX `_ArticleToBlogTag_AB_unique`(`A`, `B`),
-    INDEX `_ArticleToBlogTag_B_index`(`B`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CONSTRAINT "ArticleTranslation_pkey" PRIMARY KEY ("articleId","locale")
+);
+
+-- CreateTable
+CREATE TABLE "Menu" (
+    "id" TEXT NOT NULL,
+    "key" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+
+    CONSTRAINT "Menu_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "MenuItem" (
+    "id" TEXT NOT NULL,
+    "menuId" TEXT NOT NULL,
+    "pageId" TEXT,
+    "url" VARCHAR(500) NOT NULL DEFAULT '',
+    "labelEn" TEXT NOT NULL DEFAULT '',
+    "labelPt" TEXT NOT NULL DEFAULT '',
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
+    "isVisible" BOOLEAN NOT NULL DEFAULT true,
+
+    CONSTRAINT "MenuItem_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "TranslationOverride" (
+    "locale" "Locale" NOT NULL,
+    "key" TEXT NOT NULL,
+    "value" VARCHAR(600) NOT NULL,
+
+    CONSTRAINT "TranslationOverride_pkey" PRIMARY KEY ("locale","key")
+);
+
+-- CreateTable
+CREATE TABLE "Enquiry" (
+    "id" TEXT NOT NULL,
+    "reference" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "company" TEXT NOT NULL DEFAULT '',
+    "email" VARCHAR(200) NOT NULL,
+    "phone" TEXT NOT NULL DEFAULT '',
+    "country" TEXT NOT NULL DEFAULT '',
+    "type" TEXT NOT NULL,
+    "subject" VARCHAR(200) NOT NULL DEFAULT '',
+    "message" TEXT NOT NULL,
+    "locale" "Locale" NOT NULL DEFAULT 'en',
+    "sourcePath" VARCHAR(300) NOT NULL DEFAULT '',
+    "status" "EnquiryStatus" NOT NULL DEFAULT 'NEW',
+    "assignedToId" TEXT,
+    "notifiedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
+
+    CONSTRAINT "Enquiry_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "EnquiryNote" (
+    "id" TEXT NOT NULL,
+    "enquiryId" TEXT NOT NULL,
+    "authorId" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "EnquiryNote_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Setting" (
+    "key" TEXT NOT NULL,
+    "value" JSONB NOT NULL,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Setting_pkey" PRIMARY KEY ("key")
+);
+
+-- CreateTable
+CREATE TABLE "NotificationSetting" (
+    "id" TEXT NOT NULL DEFAULT 'default',
+    "smtpHost" VARCHAR(200) NOT NULL DEFAULT '',
+    "smtpPort" INTEGER NOT NULL DEFAULT 587,
+    "smtpSecure" BOOLEAN NOT NULL DEFAULT false,
+    "smtpUser" VARCHAR(200) NOT NULL DEFAULT '',
+    "smtpPassEnc" VARCHAR(600),
+    "fromAddress" VARCHAR(200) NOT NULL DEFAULT '',
+    "recipients" JSONB NOT NULL,
+    "notifyOnEnquiry" BOOLEAN NOT NULL DEFAULT true,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "NotificationSetting_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "GitHubIntegration" (
+    "id" TEXT NOT NULL DEFAULT 'default',
+    "owner" TEXT NOT NULL,
+    "repo" TEXT NOT NULL,
+    "branch" TEXT NOT NULL DEFAULT 'main',
+    "workflowFile" TEXT NOT NULL DEFAULT 'deploy.yml',
+    "tokenEnc" VARCHAR(600),
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "GitHubIntegration_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Deployment" (
+    "id" TEXT NOT NULL,
+    "status" "DeploymentStatus" NOT NULL DEFAULT 'PENDING',
+    "branch" TEXT NOT NULL,
+    "commitSha" TEXT NOT NULL DEFAULT '',
+    "commitMessage" VARCHAR(200) NOT NULL DEFAULT '',
+    "runId" TEXT,
+    "runUrl" VARCHAR(300) NOT NULL DEFAULT '',
+    "errorSummary" VARCHAR(300) NOT NULL DEFAULT '',
+    "triggeredById" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "finishedAt" TIMESTAMP(3),
+
+    CONSTRAINT "Deployment_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "SeoMetadata" (
+    "id" TEXT NOT NULL,
+    "entityType" TEXT NOT NULL,
+    "entityId" TEXT NOT NULL,
+    "locale" "Locale" NOT NULL,
+    "title" TEXT NOT NULL DEFAULT '',
+    "description" VARCHAR(320) NOT NULL DEFAULT '',
+    "canonicalUrl" VARCHAR(500) NOT NULL DEFAULT '',
+    "focusKeyword" TEXT NOT NULL DEFAULT '',
+    "secondaryKeywords" VARCHAR(400) NOT NULL DEFAULT '',
+    "ogTitle" TEXT NOT NULL DEFAULT '',
+    "ogDescription" VARCHAR(320) NOT NULL DEFAULT '',
+    "ogImageId" TEXT,
+    "noindex" BOOLEAN NOT NULL DEFAULT false,
+    "nofollow" BOOLEAN NOT NULL DEFAULT false,
+    "includeInSitemap" BOOLEAN NOT NULL DEFAULT true,
+    "structuredData" BOOLEAN NOT NULL DEFAULT true,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "SeoMetadata_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Redirect" (
+    "id" TEXT NOT NULL,
+    "fromPath" VARCHAR(500) NOT NULL,
+    "toPath" VARCHAR(500) NOT NULL,
+    "statusCode" INTEGER NOT NULL DEFAULT 301,
+    "hits" INTEGER NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Redirect_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "AuditLog" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT,
+    "action" TEXT NOT NULL,
+    "entity" TEXT NOT NULL DEFAULT '',
+    "entityId" TEXT NOT NULL DEFAULT '',
+    "detail" VARCHAR(500) NOT NULL DEFAULT '',
+    "ip" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "AuditLog_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "_ArticleToBlogCategory" (
+    "A" TEXT NOT NULL,
+    "B" TEXT NOT NULL,
+
+    CONSTRAINT "_ArticleToBlogCategory_AB_pkey" PRIMARY KEY ("A","B")
+);
+
+-- CreateTable
+CREATE TABLE "_ArticleToBlogTag" (
+    "A" TEXT NOT NULL,
+    "B" TEXT NOT NULL,
+
+    CONSTRAINT "_ArticleToBlogTag_AB_pkey" PRIMARY KEY ("A","B")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- CreateIndex
+CREATE INDEX "User_roleId_idx" ON "User"("roleId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Role_key_key" ON "Role"("key");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Permission_key_key" ON "Permission"("key");
+
+-- CreateIndex
+CREATE INDEX "Session_userId_idx" ON "Session"("userId");
+
+-- CreateIndex
+CREATE INDEX "Session_expiresAt_idx" ON "Session"("expiresAt");
+
+-- CreateIndex
+CREATE INDEX "PasswordReset_userId_idx" ON "PasswordReset"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Media_baseName_key" ON "Media"("baseName");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Page_key_key" ON "Page"("key");
+
+-- CreateIndex
+CREATE INDEX "Page_status_type_idx" ON "Page"("status", "type");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "PageTranslation_pageId_locale_key" ON "PageTranslation"("pageId", "locale");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "PageTranslation_locale_path_key" ON "PageTranslation"("locale", "path");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "BusinessDivision_pageId_key" ON "BusinessDivision"("pageId");
+
+-- CreateIndex
+CREATE INDEX "Service_divisionId_sortOrder_idx" ON "Service"("divisionId", "sortOrder");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ProductCategoryTranslation_locale_slug_key" ON "ProductCategoryTranslation"("locale", "slug");
+
+-- CreateIndex
+CREATE INDEX "Product_status_categoryId_idx" ON "Product"("status", "categoryId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ProductTranslation_locale_slug_key" ON "ProductTranslation"("locale", "slug");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "BlogCategory_slug_key" ON "BlogCategory"("slug");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "BlogTag_slug_key" ON "BlogTag"("slug");
+
+-- CreateIndex
+CREATE INDEX "Article_status_publishedAt_idx" ON "Article"("status", "publishedAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ArticleTranslation_locale_slug_key" ON "ArticleTranslation"("locale", "slug");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Menu_key_key" ON "Menu"("key");
+
+-- CreateIndex
+CREATE INDEX "MenuItem_menuId_sortOrder_idx" ON "MenuItem"("menuId", "sortOrder");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Enquiry_reference_key" ON "Enquiry"("reference");
+
+-- CreateIndex
+CREATE INDEX "Enquiry_status_createdAt_idx" ON "Enquiry"("status", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "Enquiry_createdAt_idx" ON "Enquiry"("createdAt");
+
+-- CreateIndex
+CREATE INDEX "EnquiryNote_enquiryId_idx" ON "EnquiryNote"("enquiryId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Deployment_runId_key" ON "Deployment"("runId");
+
+-- CreateIndex
+CREATE INDEX "Deployment_createdAt_idx" ON "Deployment"("createdAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "SeoMetadata_entityType_entityId_locale_key" ON "SeoMetadata"("entityType", "entityId", "locale");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Redirect_fromPath_key" ON "Redirect"("fromPath");
+
+-- CreateIndex
+CREATE INDEX "AuditLog_createdAt_idx" ON "AuditLog"("createdAt");
+
+-- CreateIndex
+CREATE INDEX "AuditLog_entity_entityId_idx" ON "AuditLog"("entity", "entityId");
+
+-- CreateIndex
+CREATE INDEX "_ArticleToBlogCategory_B_index" ON "_ArticleToBlogCategory"("B");
+
+-- CreateIndex
+CREATE INDEX "_ArticleToBlogTag_B_index" ON "_ArticleToBlogTag"("B");
 
 -- AddForeignKey
-ALTER TABLE `User` ADD CONSTRAINT `User_roleId_fkey` FOREIGN KEY (`roleId`) REFERENCES `Role`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "User" ADD CONSTRAINT "User_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "Role"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `RolePermission` ADD CONSTRAINT `RolePermission_roleId_fkey` FOREIGN KEY (`roleId`) REFERENCES `Role`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "RolePermission" ADD CONSTRAINT "RolePermission_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "Role"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `RolePermission` ADD CONSTRAINT `RolePermission_permissionId_fkey` FOREIGN KEY (`permissionId`) REFERENCES `Permission`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "RolePermission" ADD CONSTRAINT "RolePermission_permissionId_fkey" FOREIGN KEY ("permissionId") REFERENCES "Permission"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Session` ADD CONSTRAINT `Session_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Session" ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `PasswordReset` ADD CONSTRAINT `PasswordReset_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "PasswordReset" ADD CONSTRAINT "PasswordReset_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `PageTranslation` ADD CONSTRAINT `PageTranslation_pageId_fkey` FOREIGN KEY (`pageId`) REFERENCES `Page`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "PageTranslation" ADD CONSTRAINT "PageTranslation_pageId_fkey" FOREIGN KEY ("pageId") REFERENCES "Page"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `BusinessDivision` ADD CONSTRAINT `BusinessDivision_pageId_fkey` FOREIGN KEY (`pageId`) REFERENCES `Page`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "BusinessDivision" ADD CONSTRAINT "BusinessDivision_pageId_fkey" FOREIGN KEY ("pageId") REFERENCES "Page"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Service` ADD CONSTRAINT `Service_divisionId_fkey` FOREIGN KEY (`divisionId`) REFERENCES `BusinessDivision`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Service" ADD CONSTRAINT "Service_divisionId_fkey" FOREIGN KEY ("divisionId") REFERENCES "BusinessDivision"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `ServiceTranslation` ADD CONSTRAINT `ServiceTranslation_serviceId_fkey` FOREIGN KEY (`serviceId`) REFERENCES `Service`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ServiceTranslation" ADD CONSTRAINT "ServiceTranslation_serviceId_fkey" FOREIGN KEY ("serviceId") REFERENCES "Service"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `ProductCategoryTranslation` ADD CONSTRAINT `ProductCategoryTranslation_categoryId_fkey` FOREIGN KEY (`categoryId`) REFERENCES `ProductCategory`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ProductCategoryTranslation" ADD CONSTRAINT "ProductCategoryTranslation_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "ProductCategory"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Product` ADD CONSTRAINT `Product_categoryId_fkey` FOREIGN KEY (`categoryId`) REFERENCES `ProductCategory`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Product" ADD CONSTRAINT "Product_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "ProductCategory"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `ProductTranslation` ADD CONSTRAINT `ProductTranslation_productId_fkey` FOREIGN KEY (`productId`) REFERENCES `Product`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ProductTranslation" ADD CONSTRAINT "ProductTranslation_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `ArticleTranslation` ADD CONSTRAINT `ArticleTranslation_articleId_fkey` FOREIGN KEY (`articleId`) REFERENCES `Article`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ArticleTranslation" ADD CONSTRAINT "ArticleTranslation_articleId_fkey" FOREIGN KEY ("articleId") REFERENCES "Article"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `MenuItem` ADD CONSTRAINT `MenuItem_menuId_fkey` FOREIGN KEY (`menuId`) REFERENCES `Menu`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "MenuItem" ADD CONSTRAINT "MenuItem_menuId_fkey" FOREIGN KEY ("menuId") REFERENCES "Menu"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `MenuItem` ADD CONSTRAINT `MenuItem_pageId_fkey` FOREIGN KEY (`pageId`) REFERENCES `Page`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "MenuItem" ADD CONSTRAINT "MenuItem_pageId_fkey" FOREIGN KEY ("pageId") REFERENCES "Page"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Enquiry` ADD CONSTRAINT `Enquiry_assignedToId_fkey` FOREIGN KEY (`assignedToId`) REFERENCES `User`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "Enquiry" ADD CONSTRAINT "Enquiry_assignedToId_fkey" FOREIGN KEY ("assignedToId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `EnquiryNote` ADD CONSTRAINT `EnquiryNote_enquiryId_fkey` FOREIGN KEY (`enquiryId`) REFERENCES `Enquiry`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "EnquiryNote" ADD CONSTRAINT "EnquiryNote_enquiryId_fkey" FOREIGN KEY ("enquiryId") REFERENCES "Enquiry"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `EnquiryNote` ADD CONSTRAINT `EnquiryNote_authorId_fkey` FOREIGN KEY (`authorId`) REFERENCES `User`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "EnquiryNote" ADD CONSTRAINT "EnquiryNote_authorId_fkey" FOREIGN KEY ("authorId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Deployment` ADD CONSTRAINT `Deployment_triggeredById_fkey` FOREIGN KEY (`triggeredById`) REFERENCES `User`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "Deployment" ADD CONSTRAINT "Deployment_triggeredById_fkey" FOREIGN KEY ("triggeredById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `AuditLog` ADD CONSTRAINT `AuditLog_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `_ArticleToBlogCategory` ADD CONSTRAINT `_ArticleToBlogCategory_A_fkey` FOREIGN KEY (`A`) REFERENCES `Article`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "_ArticleToBlogCategory" ADD CONSTRAINT "_ArticleToBlogCategory_A_fkey" FOREIGN KEY ("A") REFERENCES "Article"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `_ArticleToBlogCategory` ADD CONSTRAINT `_ArticleToBlogCategory_B_fkey` FOREIGN KEY (`B`) REFERENCES `BlogCategory`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "_ArticleToBlogCategory" ADD CONSTRAINT "_ArticleToBlogCategory_B_fkey" FOREIGN KEY ("B") REFERENCES "BlogCategory"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `_ArticleToBlogTag` ADD CONSTRAINT `_ArticleToBlogTag_A_fkey` FOREIGN KEY (`A`) REFERENCES `Article`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "_ArticleToBlogTag" ADD CONSTRAINT "_ArticleToBlogTag_A_fkey" FOREIGN KEY ("A") REFERENCES "Article"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `_ArticleToBlogTag` ADD CONSTRAINT `_ArticleToBlogTag_B_fkey` FOREIGN KEY (`B`) REFERENCES `BlogTag`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "_ArticleToBlogTag" ADD CONSTRAINT "_ArticleToBlogTag_B_fkey" FOREIGN KEY ("B") REFERENCES "BlogTag"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

@@ -1,13 +1,12 @@
-import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { ImageData, Locale } from '@eg/shared';
 import type { Media } from '@prisma/client';
 import sharp from 'sharp';
-import { env } from '../env';
 import { randomToken } from './crypto';
 import { HttpError } from './errors';
 import { list } from './json';
 import { prisma } from './prisma';
+import { deleteFiles, saveFile } from './storage';
 
 const WIDTHS = [480, 960, 1600, 2400];
 const ACCEPTED = ['jpeg', 'png', 'webp', 'avif', 'heif'];
@@ -50,20 +49,14 @@ async function writeVariants(buffer: Buffer, originalName: string) {
 
   const stem = slugify(path.parse(originalName).name) || 'image';
   const baseName = `${stem}-${randomToken(4).replace(/[^a-zA-Z0-9]/g, '0').toLowerCase()}`;
-  await mkdir(env.uploadDir, { recursive: true });
   let size = 0;
   for (const width of widths) {
-    const out = await sharp(buffer)
-      .rotate()
-      .resize({ width, withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toFile(path.join(env.uploadDir, `${baseName}-${width}.webp`));
-    const avif = await sharp(buffer)
-      .rotate()
-      .resize({ width, withoutEnlargement: true })
-      .avif({ quality: 52, effort: 3 })
-      .toFile(path.join(env.uploadDir, `${baseName}-${width}.avif`));
-    size += out.size + avif.size;
+    const resized = () => sharp(buffer).rotate().resize({ width, withoutEnlargement: true });
+    const webp = await resized().webp({ quality: 80 }).toBuffer();
+    const avif = await resized().avif({ quality: 52, effort: 3 }).toBuffer();
+    await saveFile(`${baseName}-${width}.webp`, webp, 'image/webp');
+    await saveFile(`${baseName}-${width}.avif`, avif, 'image/avif');
+    size += webp.length + avif.length;
   }
   const largest = widths.at(-1)!;
   return {
@@ -91,9 +84,7 @@ export async function replaceImage(media: Media, buffer: Buffer, originalName: s
 }
 
 export async function removeImageFiles(media: Media) {
-  await Promise.all(
-    list<number>(media.widths).flatMap((w) => ['webp', 'avif'].map((ext) => rm(path.join(env.uploadDir, `${media.baseName}-${w}.${ext}`), { force: true }))),
-  );
+  await deleteFiles(list<number>(media.widths).flatMap((w) => ['webp', 'avif'].map((ext) => `${media.baseName}-${w}.${ext}`)));
 }
 
 export function toImageData(media: Media, locale: Locale): ImageData {

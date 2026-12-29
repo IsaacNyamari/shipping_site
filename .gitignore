@@ -1,5 +1,7 @@
 node_modules/
 dist/
+vercel-static/
+.vercel/
 .env
 .env.*
 !.env.example
@@ -11,3 +13,5 @@ backups/
 service-account*.json
 .DS_Store
 .claude/
+
+.env*

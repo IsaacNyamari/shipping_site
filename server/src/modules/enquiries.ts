@@ -47,7 +47,7 @@ const filterSchema = z.object({
 });
 
 function where({ q, status, type }: z.infer<typeof filterSchema>): Prisma.EnquiryWhereInput {
-  const has = { contains: q };
+  const has = { contains: q, mode: 'insensitive' as const };
   return {
     deletedAt: null,
     ...(status && { status }),
