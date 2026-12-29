@@ -3,14 +3,14 @@
 Bilingual (English and Portuguese) server-rendered website, CMS, enquiry management, SEO tooling and
 GitHub-based deployment for EG AGRI IMPORT & EXPORT, LIMITADA, Beira, Mozambique.
 
-React, TypeScript, Vite, Tailwind, Express, Prisma, MySQL 8 or MariaDB 10.4+. Node 22 or later.
+React, TypeScript, Vite, Tailwind, Express, Prisma, PostgreSQL. Node 22 or later.
 
 ## Local setup (PowerShell)
 
 ```powershell
 npm ci
 Copy-Item .env.example .env      # then set APP_ENCRYPTION_KEY and DATABASE_URL
-# start MySQL (XAMPP Control Panel) and create an empty database called eg_agri
+# set DATABASE_URL to a PostgreSQL database (`npx prisma dev` starts a local one)
 npm run db:generate
 npm run db:migrate
 npm run build

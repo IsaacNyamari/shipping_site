@@ -1,0 +1,9 @@
+# Keep secrets and local data out of CLI uploads.
+.env
+.env.*
+uploads
+backups
+.claude
+*.pem
+*.key
+service-account*.json

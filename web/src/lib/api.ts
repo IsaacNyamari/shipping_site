@@ -1,3 +1,5 @@
+import { shrinkImage } from './shrinkImage';
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -17,6 +19,10 @@ export const setCsrfToken = (token: string) => {
 export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const { method = 'GET', body } = options;
   const form = body instanceof FormData;
+  if (form) {
+    const file = body.get('file');
+    if (file instanceof File) body.set('file', await shrinkImage(file));
+  }
   const res = await fetch(`/api${path}`, {
     method,
     credentials: 'same-origin',
