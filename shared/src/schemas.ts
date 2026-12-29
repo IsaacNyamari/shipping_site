@@ -55,6 +55,7 @@ export const loginSchema = z.object({
 export const forgotSchema = z.object({ email });
 export const resetSchema = z.object({ token: required(200), password });
 export const changePasswordSchema = z.object({ current: required(200), password });
+export const changeEmailSchema = z.object({ email, current: required(200) });
 
 export const userSchema = z.object({
   name: required(120),

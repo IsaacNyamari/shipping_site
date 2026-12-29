@@ -1,4 +1,4 @@
-import { changePasswordSchema, forgotSchema, loginSchema, resetSchema, type SessionUser } from '@eg/shared';
+import { changeEmailSchema, changePasswordSchema, forgotSchema, loginSchema, resetSchema, type SessionUser } from '@eg/shared';
 import { Router, type Request, type Response } from 'express';
 import QRCode from 'qrcode';
 import { z } from 'zod';
@@ -126,6 +126,22 @@ authRouter.post('/change-password', requireAuth, loginLimiter, async (req, res) 
     prisma.session.deleteMany({ where: { userId: user.id, id: { not: req.user!.sessionId } } }),
   ]);
   await audit(req, 'auth.password_changed', 'user', user.id);
+  res.json({ ok: true });
+});
+
+authRouter.post('/change-email', requireAuth, loginLimiter, async (req, res) => {
+  const input = changeEmailSchema.parse(req.body);
+  const email = input.email.toLowerCase();
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+  if (!(await verifyPassword(input.current, user.passwordHash))) throw new HttpError(400, 'Your current password is incorrect');
+  if (email === user.email) throw new HttpError(400, 'That is already your email address');
+  /* Reset links sent to the old address stop working, and so do other sessions. */
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: user.id }, data: { email } }),
+    prisma.passwordReset.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } }),
+    prisma.session.deleteMany({ where: { userId: user.id, id: { not: req.user!.sessionId } } }),
+  ]);
+  await audit(req, 'auth.email_changed', 'user', user.id, email);
   res.json({ ok: true });
 });
 

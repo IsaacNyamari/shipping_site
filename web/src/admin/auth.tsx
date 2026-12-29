@@ -1,4 +1,4 @@
-import { forgotSchema, loginSchema, resetSchema, changePasswordSchema } from '@eg/shared';
+import { forgotSchema, loginSchema, resetSchema, changePasswordSchema, changeEmailSchema } from '@eg/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
@@ -101,6 +101,7 @@ export function Account() {
   const [code, setCode] = useState('');
   const refresh = () => void client.invalidateQueries({ queryKey: ['me'] });
   const password = useAction((v: unknown) => api('/auth/change-password', { method: 'POST', body: v }), 'Password changed');
+  const email = useAction((v: unknown) => api('/auth/change-email', { method: 'POST', body: v }), 'Email changed', refresh);
   const start = useAction(() => api<{ qr: string; secret: string }>('/auth/2fa/setup', { method: 'POST' }), 'Scan the code, then confirm', (r) => setSetup(r as { qr: string; secret: string }));
   const toggle = useAction((action: 'enable' | 'disable') => api(`/auth/2fa/${action}`, { method: 'POST', body: { code } }), 'Two-factor setting saved', () => { setSetup(null); setCode(''); refresh(); });
   const codeInput = <label className="block max-w-48"><span className="label">6-digit code</span><input className="field" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} /></label>;
@@ -108,6 +109,11 @@ export function Account() {
     <>
       <Heading title="My account" />
       <div className="grid gap-6 lg:grid-cols-2">
+        <section className="panel">
+          <h2 className="mb-4 text-xl md:text-xl">Change email</h2>
+          <p className="mb-4 break-all">You sign in as <strong>{user.email}</strong>.</p>
+          <SchemaForm schema={changeEmailSchema} values={{ email: '', current: '' }} fields={[{ type: 'text', name: 'email', label: 'New email', wide: true }, { type: 'password', name: 'current', label: 'Current password', wide: true }]} onSubmit={(v) => email.mutateAsync(v)} />
+        </section>
         <section className="panel">
           <h2 className="mb-4 text-xl md:text-xl">Change password</h2>
           <SchemaForm schema={changePasswordSchema} values={{ current: '', password: '' }} fields={[{ type: 'password', name: 'current', label: 'Current password', wide: true }, { type: 'password', name: 'password', label: 'New password', wide: true }]} onSubmit={(v) => password.mutateAsync(v)} />
